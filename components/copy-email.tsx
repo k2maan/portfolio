@@ -10,6 +10,8 @@ type Props = { email: string; variant?: "text" | "large" };
 
 export default function CopyEmail({ email, variant = "text" }: Props) {
   const [copied, setCopied] = useState(false);
+  // Bumped on every copy, so the burst replays even on a second click
+  const [burst, setBurst] = useState(0);
 
   async function copy() {
     try {
@@ -27,6 +29,7 @@ export default function CopyEmail({ email, variant = "text" }: Props) {
       field.remove();
     }
     setCopied(true);
+    setBurst((n) => n + 1);
     setTimeout(() => setCopied(false), 2000);
   }
 
@@ -35,6 +38,7 @@ export default function CopyEmail({ email, variant = "text" }: Props) {
       <span className="contact-copy">
         <button type="button" className="contact-email" onClick={copy} title="Copy email address">
           {email}
+          {burst > 0 && <Burst key={burst} />}
         </button>
         <span className="caption copy-status" aria-live="polite">
           {copied ? "Copied to clipboard" : ""}
@@ -44,9 +48,23 @@ export default function CopyEmail({ email, variant = "text" }: Props) {
   }
 
   return (
-    <button type="button" className="text-link" onClick={copy} title={`Copy ${email}`}>
+    <button type="button" className="text-link copy-link" data-live={burst > 0 || undefined} onClick={copy} title={`Copy ${email}`}>
       <MailIcon />
-      <span aria-live="polite">{copied ? "Copied to clipboard" : email}</span>
+      <span aria-live="polite" key={String(copied)} className="copy-label">
+        {copied ? "Copied to clipboard" : email}
+      </span>
+      {burst > 0 && <Burst key={burst} />}
     </button>
+  );
+}
+
+// A handful of dots, the same as the year strip's, pop out of the button when the address is copied
+function Burst() {
+  return (
+    <span className="burst" aria-hidden="true">
+      {Array.from({ length: 7 }, (_, i) => (
+        <span key={i} style={{ "--a": `${i * (360 / 7) - 90}deg` } as React.CSSProperties} />
+      ))}
+    </span>
   );
 }

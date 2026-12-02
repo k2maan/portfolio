@@ -2,12 +2,13 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Script from "next/script";
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
-import ThemeToggle from "@/components/theme-toggle";
+import SiteNav from "@/components/site-nav";
+import PlayfulText from "@/components/playful-text";
 import "./globals.css";
 
+// Variable, so the name's letters can swell smoothly between weights
 const display = Funnel_Display({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
@@ -19,7 +20,7 @@ const text = Funnel_Sans({
 });
 
 const description =
-  "Forward Deployed Engineer at Bluecore, helping large retailers get our product live and keep it working. On my own time I build small products.";
+  "Forward Deployed Engineer at Bluecore. I help large retailers get our product live and keep it running, and outside work I make small things of my own.";
 
 export const metadata: Metadata = {
   // The live address, so link previews get full image URLs
@@ -50,15 +51,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <header className="site-header">
-          <Link href="/" className="site-home">
-            k2maan
+          {/* The handle swells like the headings; its box keeps its width, so the nav never moves */}
+          <Link href="/" className="site-home" aria-label="k2maan, home">
+            <PlayfulText as="span" text="k2maan" drag={false} />
           </Link>
-          <nav aria-label="Main">
-            <Link href="/#projects">Projects</Link>
-            <Link href="/#work">Work</Link>
-            <Link href="/#contact">Contact</Link>
-            <ThemeToggle />
-          </nav>
+          <SiteNav />
         </header>
         <main id="main">{children}</main>
       </body>

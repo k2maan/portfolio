@@ -22,6 +22,11 @@ export type WorkStory = {
   body: string;
   /** One sentence for the homepage */
   short: string;
+  /**
+   * The story as it reads on the homepage: one sentence or two in plain voice. **text** is the bold
+   * lead-in, and {figure} is where the figure sits, set in lavender and counting up.
+   */
+  line: string;
   stack: string[];
   /** A short postscript under the story */
   aside?: string;
@@ -34,6 +39,7 @@ export const workStories: WorkStory[] = [
     title: "Guardrails for Gap’s loyalty pipeline",
     body: "One bad run in Gap Inc.’s loyalty pipeline could push broken customer data downstream, and our deployment playbook had no step for it. I added SQL checks with a threshold and an alert to every run, closing off a risk behind recurring outages.",
     short: "SQL checks with a threshold and an alert on every run, so one bad run can’t push broken customer data downstream.",
+    line: "**Gap’s loyalty pipeline** now checks {figure} records on every run, with a threshold and an alert, so one bad run can’t push broken customer data downstream.",
     stack: ["SQL", "BigQuery", "Alerting"],
   },
   {
@@ -42,6 +48,7 @@ export const workStories: WorkStory[] = [
     title: "EventProof",
     body: "Before Black Friday, every client storefront has to send the right tracking events. EventProof drafts a checklist from the integration code, walks the site on desktop and mobile, and checks every event payload in code.",
     short: "Drafts a tracking checklist from the integration code, then walks a client’s storefront and checks every event in code.",
+    line: "**EventProof** drafts a tracking checklist from a client’s integration code, walks their storefront and checks every event in code, so a live site check takes {figure} instead of 30.",
     stack: ["TypeScript", "Playwright", "Claude Code skills"],
   },
   {
@@ -50,6 +57,7 @@ export const workStories: WorkStory[] = [
     title: "Keeping catalog pipelines running",
     body: "I own production support for the pipelines that pull catalog and eligibility data from very different client systems. Root-cause fixes, monitoring and automatic safeguards cut halted runs from about 30% to about 5%.",
     short: "Root-cause fixes, monitoring and safeguards for the pipelines that pull catalog data from very different client systems.",
+    line: "**Catalog and eligibility pipelines** pull data from very different client systems. Root-cause fixes, monitoring and safeguards cut halted runs from about 30% to {figure}.",
     stack: ["Python", "SQL", "GCP Cloud Functions"],
   },
   {
@@ -58,6 +66,7 @@ export const workStories: WorkStory[] = [
     title: "Chrono DevTool",
     body: "An internal VS Code extension with a guided job builder and one-click testing. Setting up a client pipeline went from writing the job code directly to filling in a builder, which cut the code we wrote by hand by almost 90%.",
     short: "A VS Code extension with a guided job builder, so setting up a client pipeline meant filling in a form instead of writing code.",
+    line: "**Chrono DevTool**, a VS Code extension with a guided job builder, cut the pipeline code we wrote by hand by {figure}. Then Claude Code started writing that code, and Chrono retired.",
     stack: ["TypeScript", "VS Code extension API"],
     aside: "That was before Claude Code. Now Claude writes the pipeline code itself, and Chrono has retired.",
   },
@@ -100,7 +109,7 @@ export const experience: Role[] = [
   },
   {
     period: "2022 to 2024",
-    role: "Software Engineer, Frontend",
+    role: "Software Engineer (Frontend)",
     org: "HotWax Commerce",
     url: "https://www.hotwax.co/",
     note: "Features in React, Vue and Ionic for an order management system, and a single sign-on service shared across its apps.",
@@ -117,6 +126,8 @@ export type Product = {
   live: boolean;
   image: StaticImageData;
   imageAlt: string;
+  /** The card colour on the project wall, taken from the project's own screenshot */
+  tint: string;
   summary: string;
   links: ProductLink[];
 };
@@ -124,6 +135,7 @@ export type Product = {
 export const products: Product[] = [
   {
     slug: "rolediff",
+    tint: "#7fd3a0",
     name: "Rolediff",
     kind: "Web app",
     year: 2026,
@@ -136,6 +148,7 @@ export const products: Product[] = [
   },
   {
     slug: "git-ing-over-it",
+    tint: "#f2c94c",
     name: "Git-ing Over It",
     kind: "Browser game",
     year: 2026,
@@ -148,6 +161,7 @@ export const products: Product[] = [
   },
   {
     slug: "diya-duty",
+    tint: "#f39bc0",
     name: "Diya Duty",
     kind: "Browser game",
     year: 2026,
@@ -160,6 +174,7 @@ export const products: Product[] = [
   },
   {
     slug: "perk",
+    tint: "#ff9b5e",
     name: "Perk",
     kind: "Chrome extension",
     year: 2026,
@@ -175,6 +190,7 @@ export const products: Product[] = [
   },
   {
     slug: "indigo",
+    tint: "#a39af2",
     name: "Indigo",
     kind: "VS Code theme",
     year: 2020,
@@ -189,6 +205,7 @@ export const products: Product[] = [
   },
   {
     slug: "easyresume",
+    tint: "#6ccbcb",
     name: "EasyResume",
     kind: "Web app",
     year: 2023,
@@ -203,6 +220,7 @@ export const products: Product[] = [
   },
   {
     slug: "moviehut",
+    tint: "#f0a3a3",
     name: "MovieHut",
     kind: "REST API",
     year: 2021,
@@ -214,6 +232,7 @@ export const products: Product[] = [
   },
   {
     slug: "ml-algorithm-visualiser",
+    tint: "#9fc4ec",
     name: "ML Algorithm Visualiser",
     kind: "Mobile app",
     year: 2020,

@@ -20,6 +20,9 @@
   --gutter: 20px;
   --wide: 1080px;
   --radius: 14px;
+  /* How much of a project's tint goes into its card */
+  --tint-mix: 44%;
+  --tint-mix-hover: 58%;
 
   --display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
   --text: var(--font-text), "Helvetica Neue", Arial, sans-serif;
@@ -37,8 +40,11 @@
     --field: #cfd1f9;
     --panel: #23202a;
     --accent: #cfd1f9;
-    --band: #221e29;
+    --band: #28232f;
     --band-line: #3a3344;
+    --tint-mix: 26%;
+    --band-edge: #3a3344;
+    --tint-mix-hover: 34%;
     color-scheme: dark;
   }
 }
@@ -51,8 +57,11 @@
   --field: #cfd1f9;
   --panel: #23202a;
   --accent: #cfd1f9;
-  --band: #221e29;
+  --band: #28232f;
   --band-line: #3a3344;
+  --band-edge: #3a3344;
+  --tint-mix: 26%;
+  --tint-mix-hover: 34%;
   color-scheme: dark;
 }
 
@@ -146,6 +155,9 @@ button {
   border-radius: 4px;
 }
 
+/* On the lavender fields (the header sits on the intro field) the ring is field ink, which stays
+   dark in both themes; deep lavender would vanish there in dark mode */
+.site-header :focus-visible,
 .intro :focus-visible,
 .contact :focus-visible {
   outline-color: var(--field-ink);
@@ -230,9 +242,34 @@ svg {
 }
 
 .site-header nav {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+.site-header nav > a,
+.theme-toggle {
+  position: relative;
+  z-index: 1;
+}
+
+/* One highlight slides to whichever link the pointer or focus is on */
+.nav-highlight {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--hl-w, 0px);
+  height: 34px;
+  translate: var(--hl-x, 0px) -50%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--field-ink) 9%, transparent);
+  opacity: 0;
+  transition: translate 0.35s var(--ease), width 0.35s var(--ease), opacity 0.2s var(--ease);
+}
+
+nav[data-hl] .nav-highlight {
+  opacity: 1;
 }
 
 .site-header nav a {
@@ -242,10 +279,6 @@ svg {
   transition: background-color 0.2s var(--ease);
 }
 
-.site-header nav a:hover,
-.theme-toggle:hover {
-  background: color-mix(in srgb, var(--field-ink) 9%, transparent);
-}
 
 .theme-toggle {
   display: grid;
@@ -261,6 +294,23 @@ svg {
    same rules as the color tokens above, so the icon is right before any script runs. */
 .theme-icon {
   grid-area: 1 / 1;
+}
+
+/* Runs each time an icon is shown after a click, so switching turns the new icon in; not on load */
+.theme-toggle[data-switched] .theme-icon {
+  animation: icon-in 0.5s var(--ease);
+}
+
+@keyframes icon-in {
+  from {
+    rotate: -90deg;
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+.theme-toggle:active .theme-icon {
+  scale: 0.85;
 }
 
 .theme-icon-sun {
@@ -311,12 +361,121 @@ svg {
   gap: 24px;
 }
 
-.intro-portrait {
-  width: 96px;
-  height: 96px;
+/* The portrait sits still beside the name. A click squishes it a little and throws sparkles */
+.portrait {
+  --size: 96px;
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
   border-radius: 999px;
-  object-fit: cover;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sparkles fly out of both sides of the portrait when it's clicked */
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sparkle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -9px;
+  color: var(--field-ink);
+  opacity: 0;
+  animation: sparkle 0.85s var(--ease) var(--d) both;
+}
+
+.sparkle:nth-child(3n + 2) {
+  color: #ffffff;
+}
+
+.sparkle:nth-child(3n) {
+  color: var(--field-muted);
+}
+
+/* Phones: smaller sparkles, a touch longer so they register */
+.sparkles[data-narrow] .sparkle {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+  animation-duration: 1s;
+}
+
+@keyframes sparkle {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(var(--s)) rotate(70deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.1), calc(var(--y) * 1.1 + 6px)) scale(0) rotate(140deg);
+  }
+}
+
+.portrait-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px;
   box-shadow: 0 0 0 1.5px var(--paper);
+  transition: transform 0.8s var(--ease);
+}
+
+/* Its own move: with a mouse it leans toward the pointer, like the project cards */
+.portrait {
+  perspective: 420px;
+}
+
+.portrait-face {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--lift, 1));
+  will-change: transform;
+}
+
+/* Under a mouse it follows quickly and comes forward a little (not on touch, where :hover sticks) */
+@media (hover: hover) {
+  .portrait:hover .portrait-face {
+    --lift: 1.05;
+    transition-duration: 0.15s;
+    transition-timing-function: linear;
+  }
+}
+
+.portrait-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Two names for the same squish, so a quick second click restarts it */
+.portrait[data-pop="a"] .portrait-face {
+  animation: squish-a 0.5s var(--ease);
+}
+
+.portrait[data-pop="b"] .portrait-face {
+  animation: squish-b 0.5s var(--ease);
+}
+
+@keyframes squish-a {
+  30% {
+    scale: 0.92;
+  }
+}
+
+@keyframes squish-b {
+  30% {
+    scale: 0.92;
+  }
 }
 
 /* Wide screens: the portrait sits to the right of the name, with room to breathe */
@@ -327,9 +486,8 @@ svg {
     gap: clamp(96px, 14vw, 208px);
   }
 
-  .intro-portrait {
-    width: 176px;
-    height: 176px;
+  .portrait {
+    --size: 176px;
   }
 }
 
@@ -342,6 +500,133 @@ svg {
   width: min-content;
 }
 
+/* Playful headings: the name sets one word per line, section headings run on */
+.name-word {
+  display: inline-block;
+  white-space: pre;
+}
+
+.playful-name .name-word {
+  display: block;
+}
+
+/* Each letter can swell toward the pointer and be dragged out of the word */
+/* Each letter swells toward the pointer: heavier, a little lifted, and in the section's light, so the
+   effect reads on white text in the band too. It can also be dragged out of the word. */
+.name-letter {
+  --hot: var(--accent);
+  display: inline-block;
+  font-weight: var(--w, 700);
+  color: color-mix(in oklab, var(--hot) calc(var(--n, 0) * 100%), currentColor);
+  translate: 0 calc(var(--n, 0) * -0.02em);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: font-weight 0.22s var(--ease), translate 0.22s var(--ease), color 0.22s var(--ease);
+}
+
+.intro .name-letter,
+.contact .name-letter {
+  --hot: var(--field-muted);
+}
+
+.work .name-letter {
+  --hot: var(--band-accent);
+}
+
+/* The handle in the header sits on the intro field, so it takes the field's light; it is a link, so
+   its letters only swell and are never dragged */
+.site-header .name-letter {
+  --hot: var(--field-muted);
+  cursor: pointer;
+}
+
+.site-home .playful {
+  display: inline-block;
+}
+
+.name-letter[data-held] {
+  position: relative;
+  z-index: 3;
+  cursor: grabbing;
+  color: var(--accent);
+}
+
+.intro .name-letter[data-held],
+.contact .name-letter[data-held] {
+  color: var(--field-muted);
+}
+
+.work .name-letter[data-held] {
+  color: var(--band-accent);
+  transition: none;
+}
+
+/* The count of what I've made, on its own line under the lead. The button keeps the width of its
+   longest label, so nothing on the line moves as it changes. */
+.intro-kind {
+  display: block;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.kind-word {
+  display: inline-grid;
+  justify-items: start;
+  vertical-align: bottom;
+  font-weight: 600;
+}
+
+.kind-option {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: baseline;
+  visibility: hidden;
+}
+
+.kind-option[data-on] {
+  visibility: visible;
+}
+
+/* Only once the word has started changing, so "products" doesn't drop in on load */
+.kind-word[data-live] .kind-option[data-on] {
+  animation: drop-in 0.45s var(--ease);
+}
+
+/* Each kind comes down from above into place */
+@keyframes drop-in {
+  from {
+    translate: 0 -0.9em;
+    opacity: 0;
+  }
+}
+
+.kind-text {
+  text-decoration: underline dashed;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  transition: text-decoration-color 0.2s var(--ease);
+}
+
+.kind-word:hover .kind-text {
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+}
+
+.kind-word:active .kind-option[data-on] {
+  scale: 0.96;
+}
+
+
+@keyframes roll-in {
+  from {
+    translate: 0 0.9em;
+    opacity: 0;
+  }
+}
+
 .intro-lead {
   margin-top: 28px;
   max-width: 34em;
@@ -349,8 +634,7 @@ svg {
   line-height: 1.45;
 }
 
-.intro-links,
-.contact-links {
+.intro-links {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
@@ -358,8 +642,7 @@ svg {
 }
 
 .intro-links a,
-.intro-links button,
-.contact-links a {
+.intro-links button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -368,11 +651,64 @@ svg {
 }
 
 .intro-links a:hover,
-.intro-links button:hover,
-.contact-links a:hover {
+.intro-links button:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
+}
+
+.copy-link,
+.contact-email {
+  position: relative;
+}
+
+.copy-label {
+  display: inline-block;
+}
+
+/* Only after a copy, so the address doesn't roll in on load */
+.copy-link[data-live] .copy-label {
+  animation: roll-in 0.4s var(--ease);
+}
+
+.copy-link:active,
+.contact-email:active {
+  scale: 0.98;
+}
+
+/* Dots burst out of the copy button and fade */
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  pointer-events: none;
+}
+
+.contact-email .burst {
+  left: 50%;
+}
+
+.burst span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border-radius: 999px;
+  background: var(--field-ink);
+  animation: burst 0.7s var(--ease) both;
+}
+
+.burst span:nth-child(3n) {
+  background: var(--field-muted);
+}
+
+@keyframes burst {
+  from {
+    transform: rotate(var(--a)) translateX(4px) scale(1);
+  }
+  to {
+    transform: rotate(var(--a)) translateX(30px) scale(0);
+  }
 }
 
 .text-link {
@@ -406,7 +742,7 @@ svg {
 .shipped-dots {
   display: flex;
   flex-direction: column-reverse;
-  gap: 6px;
+  gap: 8px;
   padding-bottom: 10px;
   min-height: 24px;
 }
@@ -418,9 +754,21 @@ svg {
   height: 16px;
   border-radius: 999px;
   background: var(--field-ink);
-  animation: settle 0.7s var(--ease) both;
-  animation-delay: calc(var(--i) * 60ms + 200ms);
-  transition: transform 0.2s var(--ease), background-color 0.2s var(--ease);
+  animation: drop 0.9s linear both;
+  animation-delay: calc(var(--i) * 70ms + 250ms);
+  transition: transform 0.2s var(--ease), background-color 0.2s var(--ease), opacity 0.3s var(--ease);
+}
+
+.shipped-dot[data-dim] {
+  opacity: 0.25;
+}
+
+/* The dot is 16px, but its hit area is 24px; with 8px gaps the areas meet and never overlap */
+.shipped-dot::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
 }
 
 .shipped-dot:hover,
@@ -489,6 +837,7 @@ svg {
 }
 
 .stretch {
+  transition: background-color 0.25s var(--ease);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -496,6 +845,19 @@ svg {
   padding: 10px 12px;
   border-left: 1px solid color-mix(in srgb, var(--field-ink) 22%, transparent);
   background: color-mix(in srgb, var(--field-ink) 5%, transparent);
+}
+
+.stretch:hover {
+  background: color-mix(in srgb, var(--field-ink) 10%, transparent);
+}
+
+/* The dots layer lets the pointer through to the job bands, except on the dots themselves */
+.shipped-years {
+  pointer-events: none;
+}
+
+.shipped-dot {
+  pointer-events: auto;
 }
 
 .stretch-label {
@@ -531,16 +893,60 @@ svg {
   white-space: nowrap;
 }
 
-/* The one load-time entrance: dots settle onto their year, from a visible start */
-@keyframes settle {
-  from {
-    transform: translateY(-20px);
+/* The one load-time entrance: dots drop onto their year and bounce once */
+@keyframes drop {
+  0% {
+    translate: 0 -48px;
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  45% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0, 0.4, 0.5, 1);
+  }
+  65% {
+    translate: 0 -10px;
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  82% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0, 0.4, 0.5, 1);
+  }
+  91% {
+    translate: 0 -2px;
+  }
+  100% {
+    translate: 0 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shipped-dot {
+  .shipped-dot,
+  .kind-word[data-live] .kind-option[data-on],
+  .theme-toggle[data-switched] .theme-icon,
+  .copy-link[data-live] .copy-label,
+  .burst span {
     animation: none;
+  }
+
+  .name-letter,
+  .story-figure,
+  .role h4,
+  .nav-highlight {
+    transition: none;
+  }
+
+  .burst,
+  .sparkles {
+    display: none;
+  }
+
+  .portrait-face {
+    animation: none !important;
+    transition: none;
+  }
+
+  .portrait-face {
+    transform: none;
   }
 }
 
@@ -557,16 +963,7 @@ svg {
   align-items: end;
 }
 
-@media (min-width: 860px) {
-  .section-head {
-    grid-template-columns: auto 1fr;
-  }
-
-  .section-head .section-lead {
-    justify-self: end;
-    text-align: right;
-  }
-}
+/* Every section head reads the same way: heading, then its lead underneath, left-aligned */
 
 .section-head h2,
 .contact h2 {
@@ -581,87 +978,180 @@ svg {
   font-size: 17px;
 }
 
-/* Projects. Phones: a row of cards swiped sideways, each with its screenshot. Wide screens: one
-   list beside a large preview. */
+/* Projects: a wall of cards, each in its own project's colour. Phones: a row you swipe sideways.
+   Wide screens: four big tiles, then small ones. */
 .projects {
   max-width: calc(var(--wide) + 2 * var(--gutter));
   margin: 0 auto;
   padding: 80px var(--gutter) 112px;
 }
 
-.index {
-  margin-top: 32px;
+.wall {
+  margin-top: 40px;
 }
 
-.entry h3 {
-  font-size: inherit;
-  font-weight: inherit;
-  letter-spacing: normal;
-  line-height: inherit;
+.card {
+  display: flex;
+  perspective: 1100px;
 }
 
-.entry-head {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+.card-surface {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 26px 26px 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: color-mix(in oklab, var(--tint) var(--tint-mix), var(--paper));
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  /* Each card keeps its own layer for good. Letting the browser drop it when a lean ends re-rasters
+     the card, which showed as a flicker on the card the pointer had just left. */
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 0.6s var(--ease), background-color 0.3s var(--ease);
+}
+
+.card:hover .card-surface {
+  background: color-mix(in oklab, var(--tint) var(--tint-mix-hover), var(--paper));
+  transition: transform 0.15s linear, background-color 0.3s var(--ease);
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 16px;
-  width: 100%;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
 
-.entry-name {
-  font-family: var(--display);
+.card-name {
   font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.1;
-  transition: color 0.3s var(--ease);
 }
 
-.entry-kind,
-.entry-year {
-  justify-self: end;
+.card[data-size="small"] .card-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.card[data-size="small"] .card-links {
+  gap: 6px 14px;
+  font-size: 15px;
+}
+
+.card[data-size="small"] .card-cta {
+  padding: 6px 12px 6px 13px;
+}
+
+.card[data-size="small"] .card-name {
+  font-size: 1.375rem;
+  letter-spacing: -0.025em;
+}
+
+.card-meta {
+  display: flex;
+  gap: 10px;
   font-size: 14px;
-  color: var(--muted);
+  color: color-mix(in oklab, var(--ink) 74%, var(--tint));
+}
+
+.card-year {
   font-variant-numeric: tabular-nums;
 }
 
-.entry-summary {
+.card-summary {
+  margin-top: 12px;
   max-width: 34em;
   font-size: 16px;
 }
 
-.entry-links {
+.card[data-size="small"] .card-summary {
+  font-size: 15px;
+}
+
+.card-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  margin-top: 14px;
+  margin-top: 18px;
   font-weight: 500;
 }
 
-.entry-note {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
+/* Only the buttons are links; the card itself is not one */
+.card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 16px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease), scale 0.15s var(--ease);
 }
 
-/* Screenshots have no frame: rounded corners and a hairline edge only */
-.entry-shot img,
-.preview-shot {
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--line);
+.card-cta:hover {
+  background: var(--accent);
 }
 
-.preview {
-  display: none;
+.card-cta:active {
+  scale: 0.96;
+}
+
+.arrow-icon {
+  transition: translate 0.3s var(--ease);
+}
+
+.card-cta:hover .arrow-icon,
+.card-cta:focus-visible .arrow-icon {
+  translate: 2px -2px;
+}
+
+
+/* The screenshot sits low and a little crooked; on hover it straightens and rises into view */
+.card-shot {
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.card-shot img {
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 12%, transparent);
+  transform: translateY(var(--shot-drop, 12%)) rotate(var(--shot-tilt, -1.5deg));
+  transform-origin: 50% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 0.6s var(--ease);
+}
+
+.card:nth-child(even) .card-shot img {
+  --shot-tilt: 1.5deg;
+}
+
+.card:hover .card-shot img {
+  transform: translateY(3%) rotate(0deg);
+}
+
+.card[data-size="small"] .card-surface {
+  padding: 22px 22px 0;
+}
+
+.card[data-size="small"] .card-shot {
+  padding-top: 22px;
 }
 
 @media (max-width: 959px) {
   /* The row bleeds to the screen edges so the next card peeks in, and snaps one card at a time */
-  .index-list {
+  .wall {
     display: flex;
-    gap: 16px;
-    margin: 0 calc(-1 * var(--gutter));
+    gap: 14px;
+    margin: 32px calc(-1 * var(--gutter)) 0;
     padding: 4px var(--gutter) 12px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -670,142 +1160,159 @@ svg {
     scrollbar-width: none;
   }
 
-  .index-list::-webkit-scrollbar {
+  .wall::-webkit-scrollbar {
     display: none;
   }
 
-  .entry {
-    display: flex;
-    flex-direction: column;
+  .card {
     flex: 0 0 84%;
     max-width: 420px;
     scroll-snap-align: start;
-    scroll-margin-top: 24px;
   }
 
-  .entry-shot {
-    display: block;
+  /* The screenshot leads each card, straight and whole, so cards with shorter text end with
+     space at the bottom instead of a gap in the middle */
+  .card-shot {
     order: -1;
+    margin: 0 0 18px;
+    padding-top: 0;
   }
 
-  /* Name on its own line, then kind and year */
-  .entry-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    padding: 16px 0 10px;
-    cursor: default;
+  .card-shot img {
+    border-radius: 10px;
+    transform: none;
   }
 
-  .entry-name {
-    flex-basis: 100%;
+  .card:hover .card-shot img {
+    transform: none;
+  }
+
+  .card-surface,
+  .card[data-size="small"] .card-surface {
+    padding: 14px 14px 22px;
+  }
+
+  .card-head,
+  .card-summary,
+  .card-links {
+    padding-inline: 6px;
+  }
+
+  .card[data-size="small"] .card-shot {
+    padding-top: 0;
   }
 }
 
 @media (min-width: 960px) {
-  .index {
+  .wall {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 56px;
-    align-items: start;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
   }
 
-  .index-list {
-    border-top: 1px solid var(--line);
+  .card {
+    grid-column: span 3;
   }
 
-  .entry {
-    border-bottom: 1px solid var(--line);
-    scroll-margin-top: 24px;
+  .card:nth-child(1),
+  .card:nth-child(4) {
+    grid-column: span 7;
   }
 
-  .entry-shot {
-    display: none;
+  .card:nth-child(2),
+  .card:nth-child(3) {
+    grid-column: span 5;
   }
 
-  .entry-head {
-    padding: 18px 0;
-    cursor: pointer;
+  .card[data-size="big"] .card-surface {
+    min-height: 500px;
+    padding: 30px 30px 0;
   }
 
-  /* The active project's name is full ink; the rest step back */
-  .entry:not([data-open]) .entry-name {
-    color: color-mix(in srgb, var(--ink) 45%, var(--paper));
-  }
-
-  .entry:not([data-open]) .entry-head:hover .entry-name {
-    color: var(--ink);
-  }
-
-  /* Closed entries are just their name; the open one shows its description */
-  .entry-body {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 0.5s var(--ease);
-  }
-
-  .entry-inner {
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .entry[data-open] .entry-body {
-    grid-template-rows: 1fr;
-  }
-
-  .entry-links {
-    padding-bottom: 24px;
-  }
-
-  .preview {
-    display: block;
-    position: sticky;
-    top: 32px;
-  }
-
-  .preview-stage {
-    position: relative;
-    aspect-ratio: 16 / 10;
-  }
-
-  /* Every screenshot is 16:10, so each fills the same frame; the active one fades in */
-  .preview-shot {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-  }
-
-  .preview-shot[data-active] {
-    opacity: 1;
+  .card[data-size="big"] .card-shot {
+    padding-top: 32px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .entry-body,
-  .entry-name,
-  .preview-shot {
+  .card-surface,
+  .card-shot img,
+  .arrow-icon {
     transition: none;
+  }
+
+  .card:hover .card-shot img {
+    transform: translateY(var(--shot-drop, 12%)) rotate(var(--shot-tilt, -1.5deg));
   }
 }
 
-/* Work: the plum band */
+/* Split sections (Work and Contact) share one layout. The main column holds the heading and the
+   content; a side column holds a short list (Experience, Find me elsewhere). On wide screens the side
+   column starts level with the heading, is 260 to 320px wide, 72px from the main column, behind a
+   1px rule on its left. When they stack, the side column follows the main one, 56px down, behind
+   the same rule turned horizontal. Each section sets the rule's colour with --side-rule. */
+.split {
+  display: grid;
+  gap: 56px;
+}
+
+.side {
+  max-width: 38em;
+  padding-top: 32px;
+  border-top: 1px solid var(--side-rule);
+}
+
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: 72px;
+    align-items: start;
+  }
+
+  /* The side column's title lines up with the top of the section heading's capitals */
+  .side {
+    padding: 10px 0 0 32px;
+    border-top: 0;
+    border-left: 1px solid var(--side-rule);
+    align-self: stretch;
+  }
+}
+
+.side-title {
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.side-list {
+  margin-top: 16px;
+}
+
+.work {
+  --side-rule: var(--band-line);
+}
+
+.contact {
+  --side-rule: color-mix(in srgb, var(--field-ink) 18%, transparent);
+}
+
+.contact .colophon {
+  grid-column: 1 / -1;
+}
+
+/* Work: the plum band. One reading column, like the intro: each story is a sentence or two in the
+   lead size, with its number inline in lavender; then the roles as compact rows. */
 .work {
   background: var(--band);
   color: var(--band-ink);
+  /* Invisible in light mode (the band is the ink colour); in dark mode it marks the band's edge */
+  border-block: 1px solid var(--band-edge, transparent);
   padding: 72px var(--gutter) 80px;
 }
 
 @media (min-width: 860px) {
   .work {
     padding: 96px var(--gutter) 104px;
-  }
-
-  .story {
-    padding: 32px 0;
   }
 }
 
@@ -814,132 +1321,110 @@ svg {
   margin: 0 auto;
 }
 
-.work .section-lead {
+.work .section-head .section-lead {
+  max-width: 40em;
   color: var(--band-muted);
 }
 
 .stories {
-  margin-top: 48px;
-  border-top: 1px solid var(--band-line);
-}
-
-/* Each story is a row: the account on the left, its number in the margin */
-.story {
   display: grid;
-  gap: 12px 64px;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--band-line);
+  gap: 22px;
+  margin-top: 36px;
 }
 
-@media (min-width: 860px) {
-  .story {
-    grid-template-columns: minmax(0, 1fr) 260px;
-  }
-
-  .story-fact {
-    text-align: right;
-  }
-
-  .story-figure {
-    justify-content: flex-end;
-  }
+.story {
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--band-ink) 80%, var(--band));
 }
 
-.story h3 {
-  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+.story-lead {
+  font-weight: 600;
+  color: var(--band-ink);
 }
 
-.story-body {
-  margin-top: 10px;
-  max-width: 38em;
-  color: color-mix(in srgb, var(--band-ink) 88%, var(--band));
-}
-
-.story-aside {
-  margin-top: 14px;
-  max-width: 38em;
-  padding-left: 14px;
-  border-left: 1px solid var(--band-accent);
-  font-size: 15px;
-  color: var(--band-accent);
-}
-
-.story-fact {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
+/* The number inside the sentence: lavender in the display face on a soft lavender marker, so it
+   stands apart from the bold lead-in */
 .story-figure {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+  display: inline-block;
+  padding: 0 0.16em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--band-accent) 14%, transparent);
   font-family: var(--display);
-  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
   color: var(--band-accent);
   font-variant-numeric: tabular-nums;
+  transition: scale 0.3s var(--ease), color 0.25s var(--ease), background-color 0.25s var(--ease);
 }
 
-.story-label {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--band-muted);
+.count-stack {
+  display: inline-grid;
 }
 
-.roles-title {
-  margin-top: 80px;
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+.count-stack > * {
+  grid-area: 1 / 1;
 }
 
+.count-final {
+  visibility: hidden;
+}
+
+/* Experience: one row per role, the dates in a narrow column; spacing alone separates them */
 .roles {
-  margin-top: 20px;
-  border-top: 1px solid var(--band-line);
+  display: grid;
+  gap: 22px;
 }
 
-/* Roles use the story rows' grid: the role on the left, its dates in the margin */
 .role {
   display: grid;
-  gap: 6px 64px;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--band-line);
+  gap: 2px 20px;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 560px) and (max-width: 959px) {
   .role {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: 7.5em minmax(0, 1fr);
   }
-
-  .role-when {
-    text-align: right;
-  }
-}
-
-.role h3 {
-  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.role-note {
-  margin-top: 6px;
-  max-width: 38em;
-  color: color-mix(in srgb, var(--band-ink) 88%, var(--band));
 }
 
 .role-when {
+  padding-top: 2px;
   font-family: var(--display);
-  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.02em;
   color: var(--band-accent);
   font-variant-numeric: tabular-nums;
+  transition: color 0.25s var(--ease);
+}
+
+.role h4 {
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: translate 0.35s var(--ease);
+}
+
+.role-note {
+  margin-top: 4px;
+  font-size: 15px;
+  color: color-mix(in srgb, var(--band-ink) 72%, var(--band));
+}
+
+/* A story or role answers the pointer: the number pops a little, the role's title slides in */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .story:hover .story-figure {
+    scale: 1.08;
+    background: color-mix(in srgb, var(--band-accent) 26%, transparent);
+  }
+
+  .role:hover h4 {
+    translate: 4px 0;
+  }
+
+  .role:hover .role-when {
+    color: var(--band-ink);
+  }
 }
 
 /* Contact: the closing lavender field */
@@ -954,7 +1439,7 @@ svg {
   margin: 0 auto;
 }
 
-.contact-inner > p:first-of-type {
+.contact-lead {
   margin-top: 14px;
   max-width: 32em;
   font-size: 18px;
@@ -991,8 +1476,47 @@ svg {
   color: var(--field-muted);
 }
 
+/* Profiles as a list: icon, site, handle, and the outward arrow, which nudges on hover */
+.elsewhere {
+  display: grid;
+  gap: 4px;
+}
+
+.elsewhere a {
+  display: grid;
+  grid-template-columns: 18px auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: 4px;
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease);
+}
+
+.elsewhere a:hover {
+  background: color-mix(in srgb, var(--field-ink) 9%, transparent);
+}
+
+.elsewhere-name {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.elsewhere-handle {
+  font-size: 15px;
+  color: var(--field-muted);
+}
+
+.elsewhere a:hover .arrow-icon,
+.elsewhere a:focus-visible .arrow-icon {
+  translate: 2px -2px;
+}
+
 .colophon {
-  margin-top: 96px;
+  margin-top: 40px;
   font-size: 13px;
   color: var(--field-muted);
 }

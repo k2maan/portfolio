@@ -16,6 +16,8 @@ export function currentTheme(): Theme {
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
+  // Set on the first click, so the icon turns in when switched but not when the page loads
+  const [switched, setSwitched] = useState(false);
 
   useEffect(() => {
     setTheme(currentTheme());
@@ -35,12 +37,13 @@ export default function ThemeToggle() {
       // Private windows can block storage; the switch still works for this visit
     }
     setTheme(next);
+    setSwitched(true);
   }
 
   const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <button type="button" className="theme-toggle" onClick={toggle} aria-label={label} title={label}>
+    <button type="button" className="theme-toggle" data-switched={switched || undefined} onClick={toggle} aria-label={label} title={label}>
       {/* Both icons render; CSS shows the one for the theme a click switches to, so the right one is
           there on first paint, before React knows the theme. A moon in light mode, a sun in dark. */}
       <svg className="theme-icon theme-icon-moon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">

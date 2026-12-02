@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Product, Stretch } from "@/lib/data";
+import { useKind } from "@/components/kind-context";
 
 type Props = { products: Product[]; timeline: Stretch[] };
 
@@ -17,6 +18,11 @@ export default function ShippedStrip({ products, timeline }: Props) {
 
   // The dot whose name is showing after a tap; hover and keyboard focus are handled in CSS
   const [shown, setShown] = useState<string | null>(null);
+  // The kind showing in the lead sentence; its dots light up and the rest step back. Pointing at a dot
+  // only names it; it never changes what is lit.
+  const { kind } = useKind();
+  // The job band the pointer is on; dots from outside its years step back
+  const [stint, setStint] = useState<[number, number] | null>(null);
 
   // A tap anywhere else hides the name again
   useEffect(() => {
@@ -40,7 +46,13 @@ export default function ShippedStrip({ products, timeline }: Props) {
           const start = t.from - first + 1;
           const end = t.to ? t.to - first + 1 : span.length + 1;
           return (
-            <li key={t.label} className="stretch" style={{ gridColumn: `${start} / ${end}` }}>
+            <li
+              key={t.label}
+              className="stretch"
+              style={{ gridColumn: `${start} / ${end}` }}
+              onPointerEnter={() => setStint([t.from, t.to ? t.to - 1 : last])}
+              onPointerLeave={() => setStint(null)}
+            >
               <span className="stretch-label">{t.label}</span>
               {t.title && <span className="stretch-title">{t.title}</span>}
               <span className="sr-only">
@@ -62,6 +74,9 @@ export default function ShippedStrip({ products, timeline }: Props) {
                     type="button"
                     className="shipped-dot"
                     data-shown={shown === p.slug || undefined}
+                    data-dim={
+                      (kind && kind !== p.kind) || (stint && (year < stint[0] || year > stint[1])) || undefined
+                    }
                     style={{ "--i": order++ } as React.CSSProperties}
                     aria-label={`${p.name}, ${p.kind.toLowerCase()}, ${year}`}
                     onClick={() => setShown((now) => (now === p.slug ? null : p.slug))}
